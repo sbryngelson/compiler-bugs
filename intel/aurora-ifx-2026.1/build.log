@@ -1,0 +1,110 @@
+ifx (IFX) 2026.1.0 20260617
+== 01 IGC VLA miscompile (runtime: see job.sh)
+--- 01_igc_vla_miscompile: ifx -fiopenmp -fopenmp-targets=spir64 -O2 vla.f90 -o vla_O2
+exit 0
+--- 01_igc_vla_miscompile: ifx -fiopenmp -fopenmp-targets=spir64 -O0 vla.f90 -o vla_O0
+exit 0
+--- 01_igc_vla_miscompile: ifx -fiopenmp -fopenmp-targets=spir64 -O2 vla_const.f90 -o vla_const_O2
+exit 0
+--- 01_igc_vla_miscompile: ifx -fiopenmp -fopenmp-targets=spir64_gen -Xopenmp-target-backend -device -Xopenmp-target-backend pvc -O2 vla.f90 -o vla_aot_O2
+Compilation from IR - skipping loading of FCL
+warning: VLA has been detected, the private memory size is set to 4096B. You can change this size by setting environmental variable IGC_ForcePerThreadPrivateMemorySize to a value in range [1024:20480]. Greater values can affect performance, and lower ones may lead to incorrect results of your program.
+Build succeeded.
+exit 0
+--- 01_igc_vla_miscompile: ifx -fiopenmp -fopenmp-targets=spir64_gen -Xopenmp-target-backend -device pvc -options -cl-opt-disable -O2 vla.f90 -o vla_aot_O2_igcoff
+Compilation from IR - skipping loading of FCL
+warning: VLA has been detected, the private memory size is set to 4292B. You can change this size by setting environmental variable IGC_ForcePerThreadPrivateMemorySize to a value in range [1024:20480]. Greater values can affect performance, and lower ones may lead to incorrect results of your program.
+Build succeeded.
+exit 0
+== 02 bind(teams,parallel)
+--- 02_bind_teams_parallel: ifx -fiopenmp -fopenmp-targets=spir64 -c bind.f90
+bind.f90(8): error #5082: Syntax error, found ',' when expecting one of: )
+  !$omp target teams loop bind(teams,parallel) map(from:a)
+------------------------------------^
+compilation aborted for bind.f90 (code 1)
+exit 1
+== 03 defaultmap(firstprivate:...)
+--- 03_defaultmap_firstprivate: ifx -fiopenmp -fopenmp-targets=spir64 -fpp -c defaultmap.f90
+defaultmap.f90(11): error #9061: This implicit-behavior is not supported with the DEFAULTMAP clause.
+!$omp target teams distribute parallel do defaultmap(firstprivate:scalar) map(from:a)
+-----------------------------------------------------^
+compilation aborted for defaultmap.f90 (code 1)
+exit 1
+--- 03_defaultmap_firstprivate: ifx -fiopenmp -fopenmp-targets=spir64 -fpp -DOTHER -c defaultmap.f90
+defaultmap.f90(13): error #9061: This implicit-behavior is not supported with the DEFAULTMAP clause.
+!$omp target teams distribute parallel do defaultmap(firstprivate:aggregate) map(from:a)
+-----------------------------------------------------^
+compilation aborted for defaultmap.f90 (code 1)
+exit 1
+== 04 declare target device_type without enter/to
+--- 04_declare_target_device_type: ifx -fiopenmp -fopenmp-targets=spir64 -c device_type.f90
+device_type.f90(8): error #9147: If a DECLARE TARGET directive has any clauses, at least one must be ENTER, TO, LINK, or LOCAL.
+    !$omp declare target device_type(any)
+-------------------------^
+device_type.f90(15): error #7002: Error in opening the compiled module file.  Check INCLUDE paths.   [M]
+  use m
+------^
+device_type.f90(21): error #6404: This name does not have a type, and must have an explicit type.   [TWICE]
+    a(i) = twice(real(i, 8))
+exit 1
+== 05 duplicate variable in map list
+--- 05_duplicate_map_var: ifx -fiopenmp -fopenmp-targets=spir64 -c dup.f90
+dup.f90(8): error #8327: Duplicate variable in list.   [NB]
+  !$omp target teams distribute parallel do map(to:nb, nb) map(from:a)
+-------------------------------------------------------^
+compilation aborted for dup.f90 (code 1)
+exit 1
+== 06 host I/O reached from a kernel: device link fails in llvm-spirv
+--- 06_host_io_in_target_link: ifx -fiopenmp -fopenmp-targets=spir64 -O2 io.f90 -o io
+UnsupportedVarArgFunction: Variadic functions other than 'printf' are not supported in SPIR-V. 
+ifx: error #10401: error running 'llvm-spirv'
+exit 1
+--- 06_host_io_in_target_link: ifx -fiopenmp -fopenmp-targets=spir64 -O2 io_external.f90 -o io_external
+UnsupportedVarArgFunction: Variadic functions other than 'printf' are not supported in SPIR-V. 
+ifx: error #10401: error running 'llvm-spirv'
+exit 1
+== 07 dispatch statement form
+--- 07_dispatch_statement: ifx -fiopenmp -fopenmp-targets=spir64 -fpp -c dispatch.f90
+dispatch.f90(35): error #8989: The statement in the OpenMP* DISPATCH construct must be a target procedure reference without the pointer attribute.
+  s = s + work(x)
+--^
+compilation aborted for dispatch.f90 (code 1)
+exit 1
+--- 07_dispatch_statement: ifx -fiopenmp -fopenmp-targets=spir64 -fpp -DPLAIN -c dispatch.f90
+exit 0
+== 08 matmul ICE
+--- 08_matmul_ice_adce: ifx -fiopenmp -O2 -c ice.f90
+ice.f90: error #5633: **Internal compiler error: segmentation violation signal raised** Please report this error along with the circumstances in which it occurred in a Software Problem Report.  Note: File and line given may not be explicit cause of this error.
+compilation aborted for ice.f90 (code 3)
+exit 3
+--- 08_matmul_ice_adce: ifx -fiopenmp -O0 -c ice.f90
+exit 0
+--- 08_matmul_ice_adce: ifx -fiopenmp -O2 -fno-inline -c ice.f90
+exit 0
+--- 08_matmul_ice_adce: ifx -fiopenmp -O2 -mllvm -opt-bisect-limit=4 -c ice.f90
+BISECT: running pass (1) memprof-remove-attributes on [module]
+BISECT: running pass (2) annotation2metadata on [module]
+BISECT: running pass (3) forceattrs on [module]
+BISECT: running pass (4) inferattrs on [module]
+BISECT: NOT running pass (5) vpo-paropt-target-inline on [module]
+BISECT: NOT running pass (6) LoopOptMarkerPass on ib._
+BISECT: NOT running pass (7) dopevectorconstprop on ib._
+BISECT: NOT running pass (8) lower-expect on ib._
+exit 141
+== 09 misleading intent(in) warning (runtime: see job.sh)
+--- 09_intent_in_update_warning: ifx -fiopenmp -fopenmp-targets=spir64 intent.f90 -o intent
+intent.f90(8): warning #8627: The FROM map-type is ignored for INTENT(IN) dummy arguments.   [A]
+    !$omp target update from(a)
+-----------------------------^
+intent.f90(8): warning #8627: The FROM map-type is ignored for INTENT(IN) dummy arguments.   [A]
+    !$omp target update from(a)
+-----------------------------^
+exit 0
+== 10 -fp-model=fast on the GPU (runtime: see job.sh)
+--- 10_fp_model_fast_gpu: ifx -fiopenmp -fopenmp-targets=spir64 -O2 fp.f90 -o fp_default
+exit 0
+--- 10_fp_model_fast_gpu: ifx -fiopenmp -fopenmp-targets=spir64 -O2 -fp-model=precise fp.f90 -o fp_precise
+exit 0
+== 11 MPI_TAG_UB (runtime: see job.sh)
+--- 11_mpi_tag_ub: mpifort -O2 tag.f90 -o tag
+exit 0
