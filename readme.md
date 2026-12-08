@@ -144,7 +144,7 @@ ticket numbers and reproducers are listed in the [CCE ticket index](cce/README.m
 | case | compiler | tracking | state |
 |---|---|---|---|
 | [intel/](intel) — 4 offload bugs | ifx 2025.1.1 | filed via OLCF, case ID pending | reproducers only |
-| [intel/aurora-ifx-2026.1](intel/aurora-ifx-2026.1): 11 cases from the MFC Aurora port (IGC runtime-sized-array miscompile, `matmul` target-inline ICE, llvm-spirv link failure, wrong warning #8627, 3 directive rejections, 4 non-bugs) | ifx 2026.1.0, Aurora PVC | not filed | reproducers only; GPU runtime results pending |
+| [intel/aurora-ifx-2026.1](intel/aurora-ifx-2026.1): 11 cases from the MFC Aurora port (IGC runtime-sized-array miscompile, `matmul` target-inline ICE, llvm-spirv link failure, wrong warning #8627, 3 directive rejections, 4 non-bugs) | ifx 2026.1.0, Aurora PVC | not filed | reproducers only; all 11 confirmed on Aurora 2026-12-07 |
 
 ### NVIDIA — nvfortran OpenMP target offload (`-mp=gpu`, cc80)
 
