@@ -151,6 +151,7 @@ ticket numbers and reproducers are listed in the [CCE ticket index](cce/README.m
 | case | compiler | tracking | state |
 |---|---|---|---|
 | [fort2-ili-sptr-type-confusion](nvhpc/fort2-ili-sptr-type-confusion) | nvfortran 24.9 – 26.5 | [forums](https://forums.developer.nvidia.com/t/nvfortran-mp-gpu-fort2-segfaults-on-a-target-teams-loop-is-alloc-indexes-the-ili-table-with-a-symbol-number-24-9-through-26-5/383574) 2026-09-18 TPR#38992 | **root-caused**: `is_alloc()` indexes the ILI table with a symbol number, one missing opcode check. The out-of-bounds read happens on every affected compile; only whether the address is mapped decides between a segfault and a silent bad read. Unfixed in 26.5, absent in 24.5. OpenMP offload only — OpenACC verified unaffected |
+| [omp-update-section-whole-array](nvhpc/omp-update-section-whole-array) | nvfortran 24.5 – 26.11 | not filed | **reduced** 2026-12-14: at `-O2` and above `!$omp target update from(buf(0:hi))` transfers all of `buf`, not the section (`-O0`/`-O1` and OpenACC are correct). Measured with Nsight Systems on 24.5, 25.5, 25.11, 26.3 and 26.11. Slowed MFC's OpenMP halo exchange 3-18% after [MFC#2573](https://github.com/MFlowCode/MFC/pull/2573) doubled the staging buffers. Workaround: pass `hi` to a routine that does only the update |
 
 ### MFC changes driven by these
 
