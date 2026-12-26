@@ -1,7 +1,7 @@
 ## Compiler Bug Reproducers
 
 Minimal Fortran reproducers for compiler bugs hit by HPC workloads, mostly from
-[MFC](https://github.com/MFlowCode/MFC), across AMD, Cray, Intel and NVIDIA toolchains. Each directory has
+[MFC](https://github.com/MFlowCode/MFC), across AMD, Cray, GNU, Intel and NVIDIA toolchains. Each directory has
 its own README with the full analysis; this page is only an index.
 
 ### AMD — amdflang / flang OpenMP offload (MI250X, MI300X, MI355X)
@@ -152,6 +152,12 @@ ticket numbers and reproducers are listed in the [CCE ticket index](cce/README.m
 |---|---|---|---|
 | [fort2-ili-sptr-type-confusion](nvhpc/fort2-ili-sptr-type-confusion) | nvfortran 24.9 – 26.5 | [forums](https://forums.developer.nvidia.com/t/nvfortran-mp-gpu-fort2-segfaults-on-a-target-teams-loop-is-alloc-indexes-the-ili-table-with-a-symbol-number-24-9-through-26-5/383574) 2026-09-18 TPR#38992 | **root-caused**: `is_alloc()` indexes the ILI table with a symbol number, one missing opcode check. The out-of-bounds read happens on every affected compile; only whether the address is mapped decides between a segfault and a silent bad read. Unfixed in 26.5, absent in 24.5. OpenMP offload only — OpenACC verified unaffected |
 | [omp-update-section-whole-array](nvhpc/omp-update-section-whole-array) | nvfortran 24.5 – 26.11 | not filed | **reduced** 2026-12-14: at `-O2` and above `!$omp target update from(buf(0:hi))` transfers all of `buf`, not the section (`-O0`/`-O1` and OpenACC are correct). Measured with Nsight Systems on 24.5, 25.5, 25.11, 26.3 and 26.11. Slowed MFC's OpenMP halo exchange 3-18% after [MFC#2573](https://github.com/MFlowCode/MFC/pull/2573) doubled the staging buffers. Workaround: pass `hi` to a routine that does only the update |
+
+### GNU — GCC / gfortran OpenACC offload (AMD MI210)
+
+| case | upstream | state |
+|---|---|---|
+| [openacc-private-allocatable](gcc/openacc-private-allocatable) | [GCC PR107227](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=107227) | **fixed upstream** 2026-12-26 by [`r16-8571-g010618b8dcb732`](https://gcc.gnu.org/cgit/gcc/commit/?id=010618b8dcb732); known to work in 16.1.0 and 17.0 per Bugzilla. GCC 13.0 ICE on whole allocatable array in `private`; upstream compile and regression coverage reported, original MI210 case not re-run here. Related [PR93554](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=93554) and distinct [PR124964](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=124964). |
 
 ### MFC changes driven by these
 
