@@ -1,7 +1,7 @@
 ! ifx defaults to -fp-model=fast, and on the GPU that changes results far more than on the CPU. Below, a stiffened-gas
 ! pressure-equilibrium Newton solve (the kind of loop in MFC's 6-equation relaxation) runs on the GPU and on the host,
 ! compiled once with default flags and once with -fp-model=precise. In MFC this moved one test (E7A7A535) by 4e-11 against a
-! 1e-12 tolerance. ifx on the CPU agreed with the reference at 4e-15. This is documented ifx behavior, not a bug, but its effect on the device is large.
+! 1e-12 tolerance (CPU ifx: 4e-15). Here: default 2.2e-12 relative, precise 0. Documented behavior, not a bug, but large on the device.
 module eq
   implicit none
   real(8), parameter :: gam(2) = [4.4d0, 1.4d0], pinf(2) = [6.0d8, 0d0], rho0(2) = [1000d0, 1d0]

@@ -30,7 +30,19 @@ qsub job.sh                                       # one debug-queue node: runs t
 
 ## Results
 
-Compile-time cases (02–08): see `build.log` (2026-12-07). The runtime cases (01, 09, 10, 11) need a GPU node (`job.sh`); that job was still queued when this was committed, so their results are not in the repo yet. Earlier runs inside MFC: 01 gave Infinity at `-O3` and was correct at `-O0`, with IGC optimization off, or with constant bounds; 09 printed `1 2 3 4` after both updates; 11 printed `MPI_TAG_UB = 262143`.
+Compile-time cases (02–08): see `build.log`. GPU cases, from `job.out` (one Aurora node, 2026-12-07):
+
+| # | build | result |
+|---|---|---|
+| 01 | JIT `-O2` | max \|gpu-host\| = **Infinity** |
+| 01 | AOT `-device pvc`, `-O2` | **Infinity** |
+| 01 | AOT, IGC optimization off (`-options -cl-opt-disable`) | 1.1e-15 |
+| 01 | `-O0` | 6.7e-16 |
+| 01 | constant bounds (`vla_const.f90`), `-O2` | 1.1e-15 |
+| 09 | after `target update from` on an INTENT(IN) dummy | `1 2 3 4`: copied, despite warning #8627 |
+| 10 | default (`-fp-model=fast`) | max relative \|gpu-host\| = 2.2e-12 |
+| 10 | `-fp-model=precise` | 0 (bitwise equal) |
+| 11 | `MPI_TAG_UB`, plain and with `MPIR_CVAR_CH4_OFI_TAG_BITS=24` | 262143 both times |
 
 ## Not included
 

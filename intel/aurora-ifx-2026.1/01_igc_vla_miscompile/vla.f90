@@ -1,6 +1,6 @@
 ! IGC (oneAPI 2026.1, Intel Data Center GPU Max / PVC): wrong results from a declare-target routine whose local arrays are sized
 ! by a runtime value (a(nf) with nf a module variable). Run it on a GPU node. The kernel and the host loop compute the same
-! thing, so |gpu-host| should be ~1e-16; the default build gives Infinity/NaN. These all give correct results:
+! thing, so |gpu-host| should be ~1e-16; the default -O2 build (JIT or AOT) gives Infinity. These all give correct results:
 !   - -O0;
 !   - IGC optimization disabled (-Xopenmp-target-backend "-device pvc -options -cl-opt-disable");
 !   - constant bounds (vla_const.f90: a(3)).
