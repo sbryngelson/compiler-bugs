@@ -1,7 +1,7 @@
 ## Compiler Bug Reproducers
 
-Minimal Fortran reproducers for compiler bugs hit by HPC workloads, mostly from
-[MFC](https://github.com/MFlowCode/MFC), across AMD, Cray, GNU, Intel and NVIDIA toolchains. Each directory has
+Minimal reproducers, mostly Fortran, for compiler bugs hit by HPC workloads, mostly from
+[MFC](https://github.com/MFlowCode/MFC), across AMD, Apple, Cray, GNU, Intel and NVIDIA toolchains. Each directory has
 its own README with the full analysis; this page is only an index.
 
 ### AMD — amdflang / flang OpenMP offload (MI250X, MI300X, MI355X)
@@ -158,6 +158,12 @@ ticket numbers and reproducers are listed in the [CCE ticket index](cce/README.m
 | case | upstream | state |
 |---|---|---|
 | [openacc-private-allocatable](gcc/openacc-private-allocatable) | [GCC PR107227](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=107227) | **fixed upstream** 2026-12-26 by [`r16-8571-g010618b8dcb732`](https://gcc.gnu.org/cgit/gcc/commit/?id=010618b8dcb732); known to work in 16.1.0 and 17.0 per Bugzilla. GCC 13.0 ICE on whole allocatable array in `private`; upstream compile and regression coverage reported, original MI210 case not re-run here. Related [PR93554](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=93554) and distinct [PR124964](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=124964). |
+
+### Apple — Metal compute (M5 Pro)
+
+| case | versions | tracking | state |
+|---|---|---|---|
+| [metal-thread-array-stale-read](apple/metal-thread-array-stale-read) | macOS 27.3, 27.3.1 | FB26146916 (not public) | **open**, filed 2026-12-27; **wrong results**: a thread array element stored in the last pass of a loop is read stale right after it, in every launch of the reproducer. Workaround: leave no real function call in the kernel |
 
 ### MFC changes driven by these
 
