@@ -1,0 +1,62 @@
+diff --git a/llvm/lib/Target/AMDGPU/SIRegisterInfo.cpp b/llvm/lib/Target/AMDGPU/SIRegisterInfo.cpp
+index d9fbaf4986d0e..98b13146f9b60 100644
+--- a/llvm/lib/Target/AMDGPU/SIRegisterInfo.cpp
++++ b/llvm/lib/Target/AMDGPU/SIRegisterInfo.cpp
+@@ -190,7 +190,14 @@ struct SGPRSpillBuilder {
+     if (TmpVGPRLive) {
+       // We need to inform the scavenger that this index is already in use until
+       // we're done with the custom emergency spill.
+-      RS->assignRegToScavengingIndex(TmpVGPRIndex, TmpVGPR);
++      if (RS->isScavengingFrameIndex(TmpVGPRIndex)) {
++        RS->assignRegToScavengingIndex(TmpVGPRIndex, TmpVGPR);
++      } else {
++        // Branch relaxation runs after the frame has been laid out and after
++        // wait counts have been inserted, so a live VGPR cannot be saved.
++        emitUnsupportedError(MF.getFunction(), *MI,
++                             "no free SGPR pair or VGPR for a long branch");
++      }
+     }
+ 
+     // We may end up recursively calling the scavenger, and don't want to re-use
+@@ -275,7 +282,7 @@ struct SGPRSpillBuilder {
+     }
+ 
+     // Inform the scavenger where we're releasing our custom scavenged register.
+-    if (TmpVGPRLive) {
++    if (TmpVGPRLive && RS->isScavengingFrameIndex(TmpVGPRIndex)) {
+       MachineBasicBlock::iterator RestorePt = std::prev(MI);
+       RS->assignRegToScavengingIndex(TmpVGPRIndex, TmpVGPR, &*RestorePt);
+     }
+diff --git a/llvm/test/CodeGen/AMDGPU/branch-relax-no-free-vgpr.ll b/llvm/test/CodeGen/AMDGPU/branch-relax-no-free-vgpr.ll
+new file mode 100644
+index 0000000000000..7d4a4a0076d96
+--- /dev/null
++++ b/llvm/test/CodeGen/AMDGPU/branch-relax-no-free-vgpr.ll
+@@ -0,0 +1,27 @@
++; RUN: not llc -mtriple=amdgpu9.0a-amd-amdhsa -filetype=null %s 2>&1 | FileCheck %s
++
++; The branch to %far is out of range and every SGPR pair and VGPR is live, so
++; there is nothing to compute the target address in. .space makes the block
++; really long. The attributes limit the registers to keep the test short.
++
++; CHECK: error: {{.*}}in function long_branch_no_free_vgpr {{.*}}no free SGPR pair or VGPR for a long branch
++
++define amdgpu_kernel void @long_branch_no_free_vgpr(i32 %c) "amdgpu-num-vgpr"="1" "amdgpu-num-sgpr"="14" {
++  %v0 = call i32 asm sideeffect "", "={v0}"()
++  %s0 = call i32 asm sideeffect "", "={s0}"()
++  %s1 = call i32 asm sideeffect "", "={s1}"()
++  %s2 = call i32 asm sideeffect "", "={s2}"()
++  %s3 = call i32 asm sideeffect "", "={s3}"()
++  %s4 = call i32 asm sideeffect "", "={s4}"()
++  %s5 = call i32 asm sideeffect "", "={s5}"()
++  %s6 = call i32 asm sideeffect "", "={s6}"()
++  %vcc = call i64 asm sideeffect "", "={vcc}"()
++  %b = icmp eq i32 %c, 0
++  br i1 %b, label %far, label %near
++near:
++  call void asm sideeffect ".space 131072", ""()
++  br label %far
++far:
++  call void asm sideeffect "", "{v0},{s0},{s1},{s2},{s3},{s4},{s5},{s6},{vcc}"(i32 %v0, i32 %s0, i32 %s1, i32 %s2, i32 %s3, i32 %s4, i32 %s5, i32 %s6, i64 %vcc)
++  ret void
++}
